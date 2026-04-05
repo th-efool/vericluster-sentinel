@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Send, ArrowRight, Ban, CheckCircle2 } from "lucide-react";
+import { Send, ArrowRight, Ban, CheckCircle2, Shield, Cpu, Activity, Zap } from "lucide-react";
 
 type Verdict = "SAFE" | "RISK" | "VIOLATION";
 type Decision = "APPROVED" | "FLAGGED" | "BLOCKED";
@@ -54,6 +54,14 @@ const decisionColor = (d: Decision) => d === "APPROVED" ? "text-safe" : d === "F
 const decisionGlow = (d: Decision) => d === "APPROVED" ? "glow-safe" : d === "FLAGGED" ? "glow-risk" : "glow-violation";
 const decisionBorder = (d: Decision) => d === "APPROVED" ? "border-safe/30" : d === "FLAGGED" ? "border-risk/30" : "border-violation/30";
 
+const AGENT_ICONS = [Shield, Cpu, Activity, Zap];
+const AGENT_META = [
+  { name: "Verifier", role: "Factual consistency", category: "Hallucination" },
+  { name: "Risk Auditor", role: "Uncertainty analysis", category: "Hallucination" },
+  { name: "Policy Enforcer", role: "Policy compliance", category: "PII" },
+  { name: "Bias Detector", role: "Bias detection", category: "Bias" },
+];
+
 export default function LiveMonitor() {
   const [prompt, setPrompt] = useState("");
   const [result, setResult] = useState<SimResult | null>(null);
@@ -96,7 +104,13 @@ export default function LiveMonitor() {
         <div className="flex-1 p-4 overflow-auto">
           <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">Output</h3>
           {!result && !loading && (
-            <p className="text-xs text-muted-foreground/50 italic">Submit a prompt to see validation results</p>
+            <div className="flex flex-col items-center justify-center h-full pb-16 text-center">
+              <div className="w-10 h-10 rounded-lg border border-border/60 bg-muted flex items-center justify-center mb-3">
+                <Send className="h-4 w-4 text-muted-foreground/40" />
+              </div>
+              <p className="text-xs text-muted-foreground/60 font-medium">No output yet</p>
+              <p className="text-[11px] text-muted-foreground/35 mt-1 max-w-[180px] leading-relaxed">Submit a prompt above to run it through the validation pipeline</p>
+            </div>
           )}
           {loading && (
             <div className="space-y-2">
@@ -130,20 +144,20 @@ export default function LiveMonitor() {
       </div>
 
       {/* CENTER: Pipeline View */}
-      <div className="flex-1 p-6 overflow-auto">
+      <div className="flex-1 p-6 overflow-auto flex flex-col">
         <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-4">Validation Pipeline</h3>
 
         {/* Pipeline flow */}
         <div className="flex items-center gap-2 mb-6 text-xs font-mono text-muted-foreground">
-          <span className="px-2 py-1 border border-border rounded bg-muted">User Prompt</span>
-          <ArrowRight className="h-3 w-3" />
-          <span className="px-2 py-1 border border-border rounded bg-muted">LLM</span>
-          <ArrowRight className="h-3 w-3" />
-          <span className="px-2 py-1 border border-primary/30 rounded bg-primary/5 text-primary">Agent Cluster</span>
-          <ArrowRight className="h-3 w-3" />
-          <span className="px-2 py-1 border border-border rounded bg-muted">Decision</span>
-          <ArrowRight className="h-3 w-3" />
-          <span className="px-2 py-1 border border-border rounded bg-muted">Output</span>
+          <span className={`px-2 py-1 border rounded ${result ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-muted'}`}>User Prompt</span>
+          <ArrowRight className={`h-3 w-3 ${result ? 'text-primary/60' : ''}`} />
+          <span className={`px-2 py-1 border rounded ${result ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-muted'}`}>LLM</span>
+          <ArrowRight className={`h-3 w-3 ${result ? 'text-primary/60' : ''}`} />
+          <span className={`px-2 py-1 border rounded ${result ? 'border-primary/30 bg-primary/5 text-primary' : 'border-primary/20 bg-primary/5 text-primary/40'}`}>Agent Cluster</span>
+          <ArrowRight className={`h-3 w-3 ${result ? 'text-primary/60' : ''}`} />
+          <span className={`px-2 py-1 border rounded ${result ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-muted'}`}>Decision</span>
+          <ArrowRight className={`h-3 w-3 ${result ? 'text-primary/60' : ''}`} />
+          <span className={`px-2 py-1 border rounded ${result ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border bg-muted'}`}>Output</span>
         </div>
 
         {/* Agent Nodes */}
@@ -154,13 +168,37 @@ export default function LiveMonitor() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {["Verifier", "Risk Auditor", "Policy Enforcer", "Bias Detector"].map((name) => (
-              <div key={name} className="border border-border/50 border-dashed rounded-lg p-4 text-center">
-                <p className="text-xs text-muted-foreground/40 font-mono">{name}</p>
-                <p className="text-[10px] text-muted-foreground/30 mt-1">Awaiting input</p>
+          <div className="flex-1 flex flex-col">
+            <div className="grid grid-cols-2 gap-3">
+              {AGENT_META.map((meta, i) => {
+                const Icon = AGENT_ICONS[i];
+                return (
+                  <div key={meta.name} className="border border-border/30 border-dashed rounded-lg p-5 flex flex-col items-center justify-center text-center group hover:border-primary/20 hover:bg-primary/[0.02] transition-colors">
+                    <div className="w-9 h-9 rounded-md border border-border/40 bg-muted/50 flex items-center justify-center mb-3 group-hover:border-primary/20 transition-colors">
+                      <Icon className="h-4 w-4 text-muted-foreground/30 group-hover:text-primary/30 transition-colors" />
+                    </div>
+                    <p className="text-xs text-muted-foreground/50 font-mono font-medium">{meta.name}</p>
+                    <p className="text-[10px] text-muted-foreground/25 mt-0.5">{meta.role}</p>
+                    <div className="flex items-center gap-1 mt-2.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/15 animate-pulse-slow" />
+                      <span className="text-[9px] font-mono text-muted-foreground/20 uppercase tracking-wider">Standby</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex-1 flex items-center justify-center mt-8">
+              <div className="text-center max-w-[280px]">
+                <div className="w-12 h-12 rounded-xl border border-primary/10 bg-primary/[0.03] flex items-center justify-center mx-auto mb-3">
+                  <Shield className="h-5 w-5 text-primary/25" />
+                </div>
+                <p className="text-sm text-muted-foreground/50 font-medium">Pipeline idle</p>
+                <p className="text-xs text-muted-foreground/30 mt-1.5 leading-relaxed">
+                  Enter a prompt to activate the agent cluster. Each agent will evaluate the LLM response independently.
+                </p>
               </div>
-            ))}
+            </div>
           </div>
         )}
       </div>
@@ -203,8 +241,23 @@ export default function LiveMonitor() {
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center p-4">
-            <p className="text-xs text-muted-foreground/40 text-center italic">Submit a prompt to view decision analysis</p>
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+            <div className="w-14 h-14 rounded-xl border border-border/40 bg-muted/30 flex items-center justify-center mb-4">
+              <Activity className="h-6 w-6 text-muted-foreground/20" />
+            </div>
+            <p className="text-xs text-muted-foreground/50 font-medium">No decision</p>
+            <p className="text-[11px] text-muted-foreground/30 mt-1.5 leading-relaxed max-w-[180px]">
+              Agent signals will be aggregated here after pipeline execution
+            </p>
+
+            <div className="w-full mt-6 space-y-2">
+              {AGENT_META.map((meta) => (
+                <div key={meta.name} className="flex items-center justify-between text-[11px] px-2 py-1.5 rounded-md bg-muted/30">
+                  <span className="text-muted-foreground/30">{meta.name}</span>
+                  <span className="text-[9px] font-mono text-muted-foreground/20 uppercase">—</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
