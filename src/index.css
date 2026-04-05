@@ -8,69 +8,69 @@
 
 @layer base {
   :root {
-    --background: 220 20% 7%;
-    --foreground: 210 20% 90%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
 
-    --card: 220 18% 10%;
-    --card-foreground: 210 20% 90%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
 
-    --popover: 220 18% 10%;
-    --popover-foreground: 210 20% 90%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 199 89% 48%;
-    --primary-foreground: 220 20% 7%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 16% 16%;
-    --secondary-foreground: 210 20% 80%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 215 25% 27%;
 
-    --muted: 220 14% 14%;
-    --muted-foreground: 215 12% 50%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 220 16% 18%;
-    --accent-foreground: 210 20% 90%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 14% 18%;
-    --input: 220 14% 18%;
-    --ring: 199 89% 48%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 217 91% 60%;
 
     --radius: 0.5rem;
 
     /* VeriCluster semantic tokens */
-    --safe: 152 69% 45%;
-    --safe-foreground: 152 69% 10%;
-    --safe-muted: 152 40% 15%;
+    --safe: 142 71% 45%;
+    --safe-foreground: 142 71% 15%;
+    --safe-muted: 142 40% 93%;
 
-    --risk: 38 92% 50%;
-    --risk-foreground: 38 92% 10%;
-    --risk-muted: 38 40% 15%;
+    --risk: 32 95% 44%;
+    --risk-foreground: 32 95% 15%;
+    --risk-muted: 32 40% 93%;
 
     --violation: 0 72% 51%;
     --violation-foreground: 0 0% 100%;
-    --violation-muted: 0 40% 15%;
+    --violation-muted: 0 40% 95%;
 
-    --approved: 152 69% 45%;
-    --flagged: 38 92% 50%;
+    --approved: 142 71% 45%;
+    --flagged: 32 95% 44%;
     --blocked: 0 72% 51%;
 
-    --surface-elevated: 220 16% 12%;
-    --surface-overlay: 220 18% 15%;
+    --surface-elevated: 0 0% 100%;
+    --surface-overlay: 210 40% 96%;
 
-    --glow-primary: 199 89% 48%;
-    --glow-safe: 152 69% 45%;
-    --glow-risk: 38 92% 50%;
+    --glow-primary: 217 91% 60%;
+    --glow-safe: 142 71% 45%;
+    --glow-risk: 32 95% 44%;
     --glow-violation: 0 72% 51%;
 
-    --sidebar-background: 220 20% 5%;
-    --sidebar-foreground: 210 15% 65%;
-    --sidebar-primary: 199 89% 48%;
-    --sidebar-primary-foreground: 220 20% 7%;
-    --sidebar-accent: 220 16% 12%;
-    --sidebar-accent-foreground: 210 20% 90%;
-    --sidebar-border: 220 14% 14%;
-    --sidebar-ring: 199 89% 48%;
+    --sidebar-background: 210 40% 98%;
+    --sidebar-foreground: 215 16% 47%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 217 91% 60%;
 
     --font-mono: 'JetBrains Mono', monospace;
     --font-sans: 'Inter', system-ui, sans-serif;
