@@ -31,7 +31,7 @@ const sections = [
 export default function SettingsPage() {
   return (
     <div className="p-6 max-w-2xl animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
         <div className="flex items-center gap-2">
           <SettingsIcon className="h-5 w-5 text-primary" />
           <h1 className="text-xl font-semibold text-foreground">Settings</h1>
@@ -45,8 +45,8 @@ export default function SettingsPage() {
             <h3 className="text-sm font-medium text-foreground mb-4">{s.title}</h3>
             <div className="space-y-3">
               {s.fields.map((f) => (
-                <div key={f.label} className="flex items-center gap-4">
-                  <label className="text-xs text-muted-foreground w-48 shrink-0">{f.label}</label>
+                <div key={f.label} className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                  <label className="text-xs text-muted-foreground w-full sm:w-48 shrink-0">{f.label}</label>
                   <input
                     type={f.type}
                     defaultValue={f.value}

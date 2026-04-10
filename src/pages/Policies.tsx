@@ -14,7 +14,7 @@ const policies = [
 export default function Policies() {
   return (
     <div className="p-6 animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
         <div className="flex items-center gap-2">
           <Shield className="h-5 w-5 text-primary" />
           <h1 className="text-xl font-semibold text-foreground">Policies</h1>
@@ -25,7 +25,7 @@ export default function Policies() {
       <div className="space-y-3">
         {policies.map((p) => (
           <div key={p.id} className={`bg-card border rounded-lg p-4 transition-all ${p.enabled ? "border-border" : "border-border/30 opacity-50"}`}>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <h3 className="text-sm font-medium text-foreground">{p.name}</h3>

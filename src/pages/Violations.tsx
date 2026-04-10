@@ -58,9 +58,11 @@ export default function Violations() {
     <div className="p-6 space-y-4 animate-fade-in">
 
       {/* HEADER */}
-      <div className="flex items-center gap-2">
-        <AlertTriangle className="h-5 w-5 text-risk" />
-        <h1 className="text-xl font-semibold">Violations</h1>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5 text-risk" />
+          <h1 className="text-xl font-semibold">Violations</h1>
+        </div>
         <Badge variant="outline" className="font-mono text-xs">
           {violations.length}
         </Badge>
@@ -78,7 +80,7 @@ export default function Violations() {
                   whileHover={{ scale: 1.01 }}
                   className="cursor-pointer border border-border rounded-lg p-4 bg-card hover:border-primary/40 transition-all"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
 
                     {/* LEFT */}
                     <div className="flex items-center gap-4">
