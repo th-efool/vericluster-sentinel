@@ -107,12 +107,12 @@ export default function LiveMonitor() {
   const isActive = (i: number) => step >= i;
 
   return (
-    <div className="relative flex h-[calc(100vh-3rem)]">
+    <div className="relative flex flex-col lg:flex-row h-auto lg:h-[calc(100vh-3rem)]">
       {/* subtle gradient */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.08),transparent_60%)] pointer-events-none" />
 
       {/* LEFT */}
-      <div className="w-80 border-r border-border flex flex-col z-10">
+      <div className="w-full lg:w-80 border-b border-border lg:border-b-0 lg:border-r flex flex-col z-10">
         <div className="p-4 border-b border-border">
           <textarea
             value={prompt}
@@ -150,7 +150,7 @@ export default function LiveMonitor() {
         </div>
 
         {/* AGENTS */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {(liveAgents.length ? liveAgents : []).map((agent, i) => {
             const Icon = AGENT_ICONS[i];
 
@@ -181,7 +181,7 @@ export default function LiveMonitor() {
       </div>
 
       {/* RIGHT */}
-      <div className="w-72 border-l border-border p-4 z-10">
+      <div className="w-full lg:w-72 border-t border-border lg:border-t-0 lg:border-l p-4 z-10">
         {result ? (
           <>
             <div className="text-center mb-4">

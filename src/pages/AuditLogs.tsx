@@ -24,7 +24,7 @@ export default function AuditLogs() {
 
   return (
     <div className="p-6 animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
           <h1 className="text-xl font-semibold text-foreground">Audit Logs</h1>
@@ -45,8 +45,8 @@ export default function AuditLogs() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <table className="w-full text-xs">
+      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+        <table className="min-w-full text-xs">
           <thead>
             <tr className="text-left text-muted-foreground border-b border-border bg-muted/30">
               <th className="px-4 py-3 font-medium">ID</th>
