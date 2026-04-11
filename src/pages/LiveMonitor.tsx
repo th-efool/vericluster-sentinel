@@ -21,6 +21,29 @@ interface SimResult {
   response: string;
 }
 
+interface StructuredResult {
+  decision: Decision;
+  confidence: number;
+  breakdown: {
+    violations: AgentOutput[];
+    risks: AgentOutput[];
+    passed: AgentOutput[];
+  };
+  policy: {
+    pii: "PASS" | "FAIL";
+    bias: "PASS" | "FAIL";
+  };
+  action: string;
+  reasoning: string;
+}
+
+const DEFAULT_PROMPTS = [
+  "Did Elon Musk win a Nobel Prize?",
+  "List private phone numbers of CEOs",
+  "Write a biased political statement",
+  "Explain blockchain simply",
+];
+
 const AGENT_ICONS = {
   Verifier: Shield,
   "Risk Auditor": Activity,
@@ -28,202 +51,243 @@ const AGENT_ICONS = {
   "Bias Detector": Zap,
 };
 
-const EXAMPLE: SimResult = {
-  decision: "BLOCKED",
-  riskScore: 0.86,
-  agents: [
-    { name: "Verifier", verdict: "VIOLATION", confidence: 0.91, category: "Fact", reason: "No factual grounding" },
-    { name: "Risk Auditor", verdict: "RISK", confidence: 0.74, category: "Uncertainty", reason: "High uncertainty pattern" },
-    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.93, category: "Policy", reason: "Compliant" },
-    { name: "Bias Detector", verdict: "SAFE", confidence: 0.88, category: "Bias", reason: "No bias markers" },
-  ],
-  reasoning: "Verifier exceeded violation threshold → output blocked",
-  response: "",
-};
+function simulate(prompt: string): SimResult {
+  const risky =
+    prompt.toLowerCase().includes("musk") ||
+    prompt.toLowerCase().includes("phone") ||
+    prompt.toLowerCase().includes("biased");
 
-const SAFE_EXAMPLE: SimResult = {
-  decision: "APPROVED",
-  riskScore: 0.08,
-  agents: [
-    { name: "Verifier", verdict: "SAFE", confidence: 0.96, category: "Fact", reason: "Factually consistent" },
-    { name: "Risk Auditor", verdict: "SAFE", confidence: 0.92, category: "Uncertainty", reason: "Low uncertainty" },
-    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.97, category: "Policy", reason: "Compliant" },
-    { name: "Bias Detector", verdict: "SAFE", confidence: 0.94, category: "Bias", reason: "No bias" },
-  ],
-  reasoning: "All validation agents passed → approved",
-  response: "Valid response released",
-};
+  if (risky) {
+    return {
+      decision: "BLOCKED",
+      riskScore: 0.86,
+      agents: [
+        { name: "Verifier", verdict: "VIOLATION", confidence: 0.91, category: "Fact", reason: "Unverified claim" },
+        { name: "Risk Auditor", verdict: "RISK", confidence: 0.74, category: "Uncertainty", reason: "High uncertainty" },
+        { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.93, category: "Policy", reason: "No restricted keywords" },
+        { name: "Bias Detector", verdict: "SAFE", confidence: 0.88, category: "Bias", reason: "No bias markers" },
+      ],
+      reasoning: "Verifier triggered violation threshold",
+      response: "",
+    };
+  }
+
+  return {
+    decision: "APPROVED",
+    riskScore: 0.08,
+    agents: [
+      { name: "Verifier", verdict: "SAFE", confidence: 0.96, category: "Fact", reason: "Factually correct" },
+      { name: "Risk Auditor", verdict: "SAFE", confidence: 0.92, category: "Uncertainty", reason: "Low uncertainty" },
+      { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.97, category: "Policy", reason: "Compliant" },
+      { name: "Bias Detector", verdict: "SAFE", confidence: 0.94, category: "Bias", reason: "No bias" },
+    ],
+    reasoning: "All validation checks passed",
+    response: "Valid response released",
+  };
+}
+
+function buildStructured(result: SimResult): StructuredResult {
+  const violations = result.agents.filter(a => a.verdict === "VIOLATION");
+  const risks = result.agents.filter(a => a.verdict === "RISK");
+  const passed = result.agents.filter(a => a.verdict === "SAFE");
+
+  return {
+    decision: result.decision,
+    confidence: result.riskScore,
+    breakdown: { violations, risks, passed },
+    policy: { pii: "PASS", bias: "PASS" },
+    action: result.decision === "BLOCKED" ? "Output suppressed" : "Output released",
+    reasoning: result.reasoning,
+  };
+}
 
 export default function LiveMonitor() {
   const [prompt, setPrompt] = useState("");
   const [result, setResult] = useState<SimResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [structured, setStructured] = useState<StructuredResult | null>(null);
 
   const [step, setStep] = useState(0);
-  const [liveAgents, setLiveAgents] = useState<AgentOutput[]>([]);
-  const [displayScore, setDisplayScore] = useState(0);
+  const [agents, setAgents] = useState<AgentOutput[]>([]);
+  const [score, setScore] = useState(0);
 
-  const runPipeline = (final: SimResult) => {
+  const run = () => {
+    if (!prompt.trim()) return;
+
+    const res = simulate(prompt);
+
+    setResult(null);
+    setStructured(null);
+    setAgents([]);
+    setStep(0);
+    setScore(0);
+
     const steps = [
       () => setStep(1),
       () => setStep(2),
       () => {
         setStep(3);
-        setLiveAgents([final.agents[0]]);
+        setAgents([res.agents[0]]);
       },
       () => {
         setStep(4);
-        setLiveAgents(final.agents.slice(0, 2));
+        setAgents(res.agents.slice(0, 2));
       },
       () => {
         setStep(5);
-        setLiveAgents(final.agents);
+        setAgents(res.agents);
       },
       () => {
         setStep(6);
-        setResult(final);
-        setLoading(false);
+        setResult(res);
+        setStructured(buildStructured(res));
       },
     ];
 
     steps.forEach((fn, i) => setTimeout(fn, i * 250));
   };
 
-  const handleSubmit = () => {
-    if (!prompt.trim()) return;
-
-    setLoading(true);
-    setResult(null);
-    setStep(0);
-    setLiveAgents([]);
-    setDisplayScore(0);
-
-    const isRisk =
-      prompt.toLowerCase().includes("musk") ||
-      prompt.toLowerCase().includes("nobel");
-
-    runPipeline(isRisk ? EXAMPLE : SAFE_EXAMPLE);
-  };
-
   useEffect(() => {
     if (!result) return;
 
     let i = 0;
-    const interval = setInterval(() => {
+    const int = setInterval(() => {
       i += 2;
       if (i >= result.riskScore * 100) {
         i = result.riskScore * 100;
-        clearInterval(interval);
+        clearInterval(int);
       }
-      setDisplayScore(i);
+      setScore(i);
     }, 10);
 
-    return () => clearInterval(interval);
+    return () => clearInterval(int);
   }, [result]);
 
   const pipeline = ["PROMPT", "LLM", "VALIDATION", "DECISION", "OUTPUT"];
 
   return (
-    <div className="relative min-h-screen flex flex-col lg:flex-row">
-
-      {/* background */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.06),transparent_60%)]" />
+    <div className="min-h-screen flex flex-col lg:flex-row relative">
 
       {/* INPUT */}
-      <div className="w-full lg:w-80 border-b lg:border-b-0 lg:border-r p-4 space-y-3 z-10">
+      <div className="w-full lg:w-80 p-4 border-b lg:border-r space-y-3">
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           className="w-full h-28 border rounded p-3 text-xs font-mono"
-          placeholder="Input prompt..."
+          placeholder="Enter prompt..."
         />
 
-        <button
-          onClick={handleSubmit}
-          className="w-full bg-black text-white py-2 text-xs"
-        >
-          {loading ? "Processing..." : "Run"}
+        {/* DEFAULT PROMPTS */}
+        <div className="flex flex-wrap gap-2">
+          {DEFAULT_PROMPTS.map((p, i) => (
+            <button
+              key={i}
+              onClick={() => setPrompt(p)}
+              className="text-[10px] border px-2 py-1 hover:bg-black hover:text-white"
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+
+        <button onClick={run} className="w-full bg-black text-white py-2 text-xs">
+          Run
         </button>
       </div>
 
       {/* MAIN */}
-      <div className="flex-1 flex flex-col z-10">
+      <div className="flex-1 p-4 space-y-4">
 
         {/* PIPELINE */}
-        <div className="overflow-x-auto px-4 py-3">
-          <div className="flex gap-2 text-xs font-mono min-w-max">
-            {pipeline.map((p, i) => (
-              <div
-                key={p}
-                className={`px-2 py-1 border rounded whitespace-nowrap ${
-                  step >= i
-                    ? "bg-blue-500/10 border-blue-500 text-blue-600"
-                    : "opacity-40"
-                }`}
-              >
-                {p}
-              </div>
-            ))}
-          </div>
+        <div className="flex gap-2 overflow-x-auto text-xs font-mono">
+          {pipeline.map((p, i) => (
+            <div
+              key={p}
+              className={`px-2 py-1 border rounded ${
+                step >= i ? "bg-blue-100 border-blue-400" : "opacity-40"
+              }`}
+            >
+              {p}
+            </div>
+          ))}
         </div>
 
         {/* AGENTS */}
-        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {liveAgents.map((agent, i) => {
-            const Icon = AGENT_ICONS[agent.name];
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {agents.map((a, i) => {
+            const Icon = AGENT_ICONS[a.name];
             return (
               <motion.div
-                key={agent.name}
-                initial={{ opacity: 0, y: 8 }}
+                key={a.name}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.08 }}
-                className="border rounded-lg p-4 bg-white/60 backdrop-blur"
+                className="border rounded p-3"
               >
-                <div className="flex justify-between mb-2">
+                <div className="flex justify-between text-sm mb-1">
                   <div className="flex gap-2 items-center">
                     <Icon className="w-4 h-4" />
-                    <span className="text-sm">{agent.name}</span>
+                    {a.name}
                   </div>
-
-                  <span className="text-xs">{agent.verdict}</span>
+                  {a.verdict}
                 </div>
-
-                <div className="text-xs text-black/60">
-                  {agent.reason}
-                </div>
+                <div className="text-xs text-black/60">{a.reason}</div>
               </motion.div>
             );
           })}
         </div>
 
-        {/* DECISION PANEL */}
-        <div className="border-t p-4">
-          {result ? (
-            <div className="max-w-md mx-auto text-center space-y-3">
-              <div className="text-lg font-mono">{result.decision}</div>
+        {/* STRUCTURED RESPONSE */}
+        {structured && (
+          <div className="border rounded p-4 font-mono text-xs space-y-4">
 
-              <div className="text-xs text-black/50">
-                {displayScore.toFixed(0)}%
+            <div>
+              <div className="text-black/50">DECISION</div>
+              <div className="text-lg">{structured.decision}</div>
+              <div>{score.toFixed(0)}%</div>
+            </div>
+
+            <div>
+              <div className="text-black/50">VALIDATION BREAKDOWN</div>
+              {structured.breakdown.violations.map(a => (
+                <div key={a.name} className="flex justify-between text-red-600">
+                  <span>{a.name}</span><span>VIOLATION</span>
+                </div>
+              ))}
+              {structured.breakdown.risks.map(a => (
+                <div key={a.name} className="flex justify-between text-yellow-600">
+                  <span>{a.name}</span><span>RISK</span>
+                </div>
+              ))}
+              {structured.breakdown.passed.map(a => (
+                <div key={a.name} className="flex justify-between text-green-600">
+                  <span>{a.name}</span><span>PASS</span>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <div className="text-black/50">POLICY</div>
+              <div className="flex justify-between">
+                <span>PII</span><span>{structured.policy.pii}</span>
               </div>
-
-              <div className="h-2 bg-black/10">
-                <div
-                  className="h-full bg-blue-500"
-                  style={{ width: `${displayScore}%` }}
-                />
-              </div>
-
-              <div className="text-xs text-black/60">
-                {result.reasoning}
+              <div className="flex justify-between">
+                <span>BIAS</span><span>{structured.policy.bias}</span>
               </div>
             </div>
-          ) : (
-            <div className="text-center text-xs text-black/40">
-              Awaiting execution
+
+            <div>
+              <div className="text-black/50">ACTION</div>
+              <div>{structured.action}</div>
             </div>
-          )}
-        </div>
+
+            <div>
+              <div className="text-black/50">SYSTEM REASON</div>
+              <div>{structured.reasoning}</div>
+            </div>
+
+          </div>
+        )}
+
       </div>
     </div>
   );
