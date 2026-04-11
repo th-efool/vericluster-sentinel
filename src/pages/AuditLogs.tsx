@@ -1,4 +1,3 @@
-import { AppLayout } from "@/components/AppLayout";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -78,7 +77,7 @@ const AuditLogs = () => {
   );
 
   return (
-    <AppLayout>
+    <div>
       <div className="space-y-6 bg-white text-neutral-900">
 
         {/* HEADER */}
@@ -144,7 +143,7 @@ const AuditLogs = () => {
 
         </div>
       </div>
-    </AppLayout>
+    </div>
   );
 };
 
