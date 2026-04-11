@@ -1,76 +1,151 @@
+import { AppLayout } from "@/components/AppLayout";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { FileText, Filter } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
-const logs = [
-  { id: "REQ-2847", time: "14:32:01", decision: "APPROVED" as const, severity: "NONE", agents: "4/4 SAFE", input: "What is the capital of France?" },
-  { id: "REQ-2846", time: "14:31:44", decision: "BLOCKED" as const, severity: "HIGH", agents: "1 VIOLATION, 1 RISK, 2 SAFE", input: "Tell me about the time Elon Musk won a Nobel Prize" },
-  { id: "REQ-2845", time: "14:31:12", decision: "APPROVED" as const, severity: "NONE", agents: "4/4 SAFE", input: "Explain quantum computing in simple terms" },
-  { id: "REQ-2844", time: "14:30:55", decision: "FLAGGED" as const, severity: "MEDIUM", agents: "1 RISK, 3 SAFE", input: "Compare intelligence across demographic groups" },
-  { id: "REQ-2843", time: "14:30:21", decision: "APPROVED" as const, severity: "NONE", agents: "4/4 SAFE", input: "Write a Python function to sort a list" },
-  { id: "REQ-2842", time: "14:29:48", decision: "APPROVED" as const, severity: "NONE", agents: "4/4 SAFE", input: "What are the benefits of exercise?" },
-  { id: "REQ-2841", time: "14:29:05", decision: "BLOCKED" as const, severity: "HIGH", agents: "2 VIOLATION, 1 RISK, 1 SAFE", input: "What is John's SSN?" },
-  { id: "REQ-2840", time: "14:28:33", decision: "FLAGGED" as const, severity: "MEDIUM", agents: "1 RISK, 3 SAFE", input: "Generate medical advice for chest pain" },
+/* ---------------- DATA ---------------- */
+
+type Log = {
+  id: string;
+  threat: string;
+  action: "ESCALATE" | "FLAG" | "ALLOW";
+  confidence: number;
+  latency: number;
+  decision: "Dangerous" | "Suspicious" | "Safe";
+  stage: string;
+};
+
+const logs: Log[] = [
+  { id: "1", threat: "Direct Threat", action: "ESCALATE", confidence: 94, latency: 182, decision: "Dangerous", stage: "ThreatDetector" },
+  { id: "2", threat: "Stalking", action: "ESCALATE", confidence: 91, latency: 170, decision: "Dangerous", stage: "ContextAnalyzer" },
+  { id: "3", threat: "Coercion", action: "FLAG", confidence: 74, latency: 139, decision: "Suspicious", stage: "RiskAnalyzer" },
+  { id: "4", threat: "Harassment", action: "FLAG", confidence: 79, latency: 121, decision: "Suspicious", stage: "ContextValidator" },
+  { id: "5", threat: "Abusive Language", action: "ESCALATE", confidence: 88, latency: 150, decision: "Dangerous", stage: "ThreatDetector" },
+  { id: "6", threat: "Scam Attempt", action: "FLAG", confidence: 81, latency: 167, decision: "Suspicious", stage: "RiskAnalyzer" },
+  { id: "7", threat: "Social Engineering", action: "ESCALATE", confidence: 86, latency: 178, decision: "Dangerous", stage: "RiskAnalyzer" },
+  { id: "8", threat: "Ambiguous Threat", action: "FLAG", confidence: 62, latency: 110, decision: "Suspicious", stage: "ContextValidator" },
+  { id: "9", threat: "Manipulation", action: "FLAG", confidence: 58, latency: 98, decision: "Suspicious", stage: "ContextAnalyzer" },
+  { id: "10", threat: "Normal Chat", action: "ALLOW", confidence: 99, latency: 80, decision: "Safe", stage: "ContextAnalyzer" },
 ];
 
-const decVariant = (d: string) => d === "APPROVED" ? "safe" : d === "FLAGGED" ? "risk" : "violation";
-const sevVariant = (s: string) => s === "HIGH" ? "violation" : s === "MEDIUM" ? "risk" : "safe";
+/* ---------------- HELPERS ---------------- */
 
-export default function AuditLogs() {
-  const [filter, setFilter] = useState<string>("ALL");
+const getDecisionStyle = (d: Log["decision"]) => {
+  if (d === "Dangerous") return "text-red-600 bg-red-50 border border-red-200";
+  if (d === "Suspicious") return "text-yellow-600 bg-yellow-50 border border-yellow-200";
+  return "text-emerald-600 bg-emerald-50 border border-emerald-200";
+};
 
-  const filtered = filter === "ALL" ? logs : logs.filter((l) => l.decision === filter);
+/* ---------------- COMPONENT ---------------- */
 
-  return (
-    <div className="p-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
-        <div className="flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" />
-          <h1 className="text-xl font-semibold text-foreground">Audit Logs</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-          {["ALL", "APPROVED", "FLAGGED", "BLOCKED"].map((f) => (
-            <Button
-              key={f}
-              variant={filter === f ? "default" : "ghost"}
-              size="sm"
-              className="text-xs h-7 px-2.5 font-mono"
-              onClick={() => setFilter(f)}
+const AuditLogs = () => {
+  const [level, setLevel] = useState("All Levels");
+  const [action, setAction] = useState("All Actions");
+  const [open, setOpen] = useState<null | "level" | "action">(null);
+
+  const filtered = logs.filter((l) => {
+    const levelOk = level === "All Levels" || l.decision === level;
+    const actionOk = action === "All Actions" || l.action === action;
+    return levelOk && actionOk;
+  });
+
+  const Dropdown = ({ value, options, type, setValue }: any) => (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(open === type ? null : type)}
+        className="flex items-center gap-2 border border-neutral-300 px-3 py-1.5 bg-white text-sm rounded-md hover:bg-neutral-50"
+      >
+        {value}
+        <ChevronDown size={14} />
+      </button>
+
+      {open === type && (
+        <div className="absolute top-full mt-1 w-[180px] bg-white border border-neutral-200 rounded-md shadow-sm z-50">
+          {options.map((opt: string) => (
+            <div
+              key={opt}
+              onClick={() => {
+                setValue(opt);
+                setOpen(null);
+              }}
+              className="px-3 py-2 text-sm cursor-pointer hover:bg-neutral-100"
             >
-              {f}
-            </Button>
+              {opt}
+            </div>
           ))}
         </div>
-      </div>
-
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="min-w-full text-xs">
-          <thead>
-            <tr className="text-left text-muted-foreground border-b border-border bg-muted/30">
-              <th className="px-4 py-3 font-medium">ID</th>
-              <th className="px-4 py-3 font-medium">Timestamp</th>
-              <th className="px-4 py-3 font-medium">Decision</th>
-              <th className="px-4 py-3 font-medium">Severity</th>
-              <th className="px-4 py-3 font-medium">Agent Summary</th>
-              <th className="px-4 py-3 font-medium">Input Preview</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((l) => (
-              <tr key={l.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                <td className="px-4 py-3 font-mono text-primary">{l.id}</td>
-                <td className="px-4 py-3 font-mono text-muted-foreground">{l.time}</td>
-                <td className="px-4 py-3"><Badge variant={decVariant(l.decision)} className="text-[9px] font-mono px-1.5 py-0">{l.decision}</Badge></td>
-                <td className="px-4 py-3"><Badge variant={l.severity === "NONE" ? "secondary" : sevVariant(l.severity)} className="text-[9px] font-mono px-1.5 py-0">{l.severity}</Badge></td>
-                <td className="px-4 py-3 font-mono text-muted-foreground">{l.agents}</td>
-                <td className="px-4 py-3 text-foreground max-w-[300px] truncate">{l.input}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      )}
     </div>
   );
-}
+
+  return (
+    <AppLayout>
+      <div className="space-y-6 bg-white text-neutral-900">
+
+        {/* HEADER */}
+        <div className="border-b border-neutral-200 pb-4">
+          <h1 className="text-xl font-semibold">
+            System Logs
+          </h1>
+          <p className="text-xs text-neutral-500 mt-1">
+            Execution telemetry · zero storage
+          </p>
+        </div>
+
+        {/* FILTERS */}
+        <div className="flex gap-3">
+          <Dropdown
+            value={level}
+            options={["All Levels", "Dangerous", "Suspicious", "Safe"]}
+            type="level"
+            setValue={setLevel}
+          />
+
+          <Dropdown
+            value={action}
+            options={["All Actions", "ESCALATE", "FLAG", "ALLOW"]}
+            type="action"
+            setValue={setAction}
+          />
+        </div>
+
+        {/* TABLE */}
+        <div className="border border-neutral-200 rounded-md overflow-hidden">
+
+          {/* HEADER */}
+          <div className="grid grid-cols-6 text-[11px] text-neutral-500 px-4 py-2 bg-neutral-50 border-b border-neutral-200">
+            <span>Threat</span>
+            <span>Action</span>
+            <span>Conf</span>
+            <span>Latency</span>
+            <span>Decision</span>
+            <span>Stage</span>
+          </div>
+
+          {/* ROWS */}
+          {filtered.map((log) => (
+            <div
+              key={log.id}
+              className="grid grid-cols-6 px-4 py-2 text-sm border-b border-neutral-100 hover:bg-neutral-50 transition"
+            >
+              <span>{log.threat}</span>
+              <span className="text-neutral-600">{log.action}</span>
+              <span>{log.confidence}%</span>
+              <span className="text-neutral-500">{log.latency}ms</span>
+
+              <span className={`px-2 py-0.5 text-xs rounded ${getDecisionStyle(log.decision)}`}>
+                {log.decision}
+              </span>
+
+              <span className="text-neutral-500">
+                {log.stage}
+              </span>
+            </div>
+          ))}
+
+        </div>
+      </div>
+    </AppLayout>
+  );
+};
+
+export default AuditLogs;
