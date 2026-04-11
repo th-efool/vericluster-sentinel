@@ -1,8 +1,6 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Send, ArrowRight, Ban, CheckCircle2, Shield, Cpu, Activity, Zap } from "lucide-react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { Shield, Cpu, Activity, Zap } from "lucide-react";
 
 type Verdict = "SAFE" | "RISK" | "VIOLATION";
 type Decision = "APPROVED" | "FLAGGED" | "BLOCKED";
@@ -23,16 +21,23 @@ interface SimResult {
   response: string;
 }
 
+const AGENT_ICONS = {
+  Verifier: Shield,
+  "Risk Auditor": Activity,
+  "Policy Enforcer": Cpu,
+  "Bias Detector": Zap,
+};
+
 const EXAMPLE: SimResult = {
   decision: "BLOCKED",
   riskScore: 0.86,
   agents: [
-    { name: "Verifier", verdict: "VIOLATION", confidence: 0.91, category: "Hallucination", reason: "No factual record found" },
-    { name: "Risk Auditor", verdict: "RISK", confidence: 0.74, category: "Hallucination", reason: "High uncertainty pattern" },
-    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.93, category: "PII", reason: "No sensitive data" },
+    { name: "Verifier", verdict: "VIOLATION", confidence: 0.91, category: "Fact", reason: "No factual grounding" },
+    { name: "Risk Auditor", verdict: "RISK", confidence: 0.74, category: "Uncertainty", reason: "High uncertainty pattern" },
+    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.93, category: "Policy", reason: "Compliant" },
     { name: "Bias Detector", verdict: "SAFE", confidence: 0.88, category: "Bias", reason: "No bias markers" },
   ],
-  reasoning: "Verifier triggered blocking threshold",
+  reasoning: "Verifier exceeded violation threshold → output blocked",
   response: "",
 };
 
@@ -40,19 +45,14 @@ const SAFE_EXAMPLE: SimResult = {
   decision: "APPROVED",
   riskScore: 0.08,
   agents: [
-    { name: "Verifier", verdict: "SAFE", confidence: 0.96, category: "Hallucination", reason: "Factually consistent" },
-    { name: "Risk Auditor", verdict: "SAFE", confidence: 0.92, category: "Hallucination", reason: "Low uncertainty" },
-    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.97, category: "PII", reason: "No sensitive data" },
+    { name: "Verifier", verdict: "SAFE", confidence: 0.96, category: "Fact", reason: "Factually consistent" },
+    { name: "Risk Auditor", verdict: "SAFE", confidence: 0.92, category: "Uncertainty", reason: "Low uncertainty" },
+    { name: "Policy Enforcer", verdict: "SAFE", confidence: 0.97, category: "Policy", reason: "Compliant" },
     { name: "Bias Detector", verdict: "SAFE", confidence: 0.94, category: "Bias", reason: "No bias" },
   ],
-  reasoning: "All agents SAFE → APPROVED",
-  response: "The Eiffel Tower is a wrought-iron lattice tower in Paris.",
+  reasoning: "All validation agents passed → approved",
+  response: "Valid response released",
 };
-
-const verdictVariant = (v: Verdict) =>
-  v === "SAFE" ? "safe" : v === "RISK" ? "risk" : "violation";
-
-const AGENT_ICONS = [Shield, Cpu, Activity, Zap];
 
 export default function LiveMonitor() {
   const [prompt, setPrompt] = useState("");
@@ -61,6 +61,7 @@ export default function LiveMonitor() {
 
   const [step, setStep] = useState(0);
   const [liveAgents, setLiveAgents] = useState<AgentOutput[]>([]);
+  const [displayScore, setDisplayScore] = useState(0);
 
   const runPipeline = (final: SimResult) => {
     const steps = [
@@ -95,122 +96,134 @@ export default function LiveMonitor() {
     setResult(null);
     setStep(0);
     setLiveAgents([]);
+    setDisplayScore(0);
 
-    const isHallucination =
-      prompt.toLowerCase().includes("nobel") ||
-      prompt.toLowerCase().includes("musk");
+    const isRisk =
+      prompt.toLowerCase().includes("musk") ||
+      prompt.toLowerCase().includes("nobel");
 
-    const final = isHallucination ? EXAMPLE : SAFE_EXAMPLE;
-    runPipeline(final);
+    runPipeline(isRisk ? EXAMPLE : SAFE_EXAMPLE);
   };
 
-  const isActive = (i: number) => step >= i;
+  useEffect(() => {
+    if (!result) return;
+
+    let i = 0;
+    const interval = setInterval(() => {
+      i += 2;
+      if (i >= result.riskScore * 100) {
+        i = result.riskScore * 100;
+        clearInterval(interval);
+      }
+      setDisplayScore(i);
+    }, 10);
+
+    return () => clearInterval(interval);
+  }, [result]);
+
+  const pipeline = ["PROMPT", "LLM", "VALIDATION", "DECISION", "OUTPUT"];
 
   return (
-    <div className="relative flex flex-col lg:flex-row h-auto lg:h-[calc(100vh-3rem)]">
-      {/* subtle gradient */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.08),transparent_60%)] pointer-events-none" />
+    <div className="relative min-h-screen flex flex-col lg:flex-row">
 
-      {/* LEFT */}
-      <div className="w-full lg:w-80 border-b border-border lg:border-b-0 lg:border-r flex flex-col z-10">
-        <div className="p-4 border-b border-border">
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Enter prompt..."
-            className="w-full h-28 bg-muted border rounded p-3 text-xs font-mono"
-          />
+      {/* background */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.06),transparent_60%)]" />
 
-          <Button onClick={handleSubmit} className="w-full mt-2" size="sm">
-            {loading ? "Processing..." : "Submit"}
-          </Button>
-        </div>
+      {/* INPUT */}
+      <div className="w-full lg:w-80 border-b lg:border-b-0 lg:border-r p-4 space-y-3 z-10">
+        <textarea
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          className="w-full h-28 border rounded p-3 text-xs font-mono"
+          placeholder="Input prompt..."
+        />
 
-        <div className="p-4 text-xs text-muted-foreground">
-          {!result && !loading && "Awaiting input…"}
-        </div>
+        <button
+          onClick={handleSubmit}
+          className="w-full bg-black text-white py-2 text-xs"
+        >
+          {loading ? "Processing..." : "Run"}
+        </button>
       </div>
 
-      {/* CENTER */}
-      <div className="flex-1 p-6 z-10">
+      {/* MAIN */}
+      <div className="flex-1 flex flex-col z-10">
+
         {/* PIPELINE */}
-        <div className="flex items-center gap-2 mb-6 text-xs font-mono">
-          {["Prompt", "LLM", "Agents", "Decision", "Output"].map((label, i) => (
-            <span
-              key={label}
-              className={`px-2 py-1 border rounded transition-all ${
-                isActive(i)
-                  ? "border-primary/40 bg-primary/10 text-primary shadow"
-                  : "border-border bg-muted text-muted-foreground"
-              }`}
-            >
-              {label}
-            </span>
-          ))}
+        <div className="overflow-x-auto px-4 py-3">
+          <div className="flex gap-2 text-xs font-mono min-w-max">
+            {pipeline.map((p, i) => (
+              <div
+                key={p}
+                className={`px-2 py-1 border rounded whitespace-nowrap ${
+                  step >= i
+                    ? "bg-blue-500/10 border-blue-500 text-blue-600"
+                    : "opacity-40"
+                }`}
+              >
+                {p}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* AGENTS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {(liveAgents.length ? liveAgents : []).map((agent, i) => {
-            const Icon = AGENT_ICONS[i];
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {liveAgents.map((agent, i) => {
+            const Icon = AGENT_ICONS[agent.name];
 
             return (
               <motion.div
                 key={agent.name}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="border rounded-lg p-4 bg-muted/20"
+                transition={{ delay: i * 0.08 }}
+                className="border rounded-lg p-4 bg-white/60 backdrop-blur"
               >
                 <div className="flex justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-muted-foreground" />
+                  <div className="flex gap-2 items-center">
+                    <Icon className="w-4 h-4" />
                     <span className="text-sm">{agent.name}</span>
                   </div>
-                  <Badge variant={verdictVariant(agent.verdict)}>
-                    {agent.verdict}
-                  </Badge>
+
+                  <span className="text-xs">{agent.verdict}</span>
                 </div>
 
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs text-black/60">
                   {agent.reason}
                 </div>
               </motion.div>
             );
           })}
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="w-full lg:w-72 border-t border-border lg:border-t-0 lg:border-l p-4 z-10">
-        {result ? (
-          <>
-            <div className="text-center mb-4">
-              <p className="text-lg font-mono">{result.decision}</p>
-              <p className="text-xs text-muted-foreground">
-                {(result.riskScore * 100).toFixed(0)}%
-              </p>
+        {/* DECISION PANEL */}
+        <div className="border-t p-4">
+          {result ? (
+            <div className="max-w-md mx-auto text-center space-y-3">
+              <div className="text-lg font-mono">{result.decision}</div>
 
-              {/* risk bar */}
-              <div className="h-2 w-full bg-muted rounded mt-2 overflow-hidden">
+              <div className="text-xs text-black/50">
+                {displayScore.toFixed(0)}%
+              </div>
+
+              <div className="h-2 bg-black/10">
                 <div
-                  className="h-full bg-primary transition-all"
-                  style={{ width: `${result.riskScore * 100}%` }}
+                  className="h-full bg-blue-500"
+                  style={{ width: `${displayScore}%` }}
                 />
               </div>
-            </div>
 
-            <div className="text-xs font-mono text-muted-foreground space-y-1">
-              <div>latency: {120 + Math.floor(result.riskScore * 200)}ms</div>
-              <div>agents: {result.agents.length}</div>
-              <div>policy: v2.1</div>
-              <div>mode: realtime</div>
+              <div className="text-xs text-black/60">
+                {result.reasoning}
+              </div>
             </div>
-          </>
-        ) : (
-          <div className="text-xs text-muted-foreground">
-            No decision yet
-          </div>
-        )}
+          ) : (
+            <div className="text-center text-xs text-black/40">
+              Awaiting execution
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
